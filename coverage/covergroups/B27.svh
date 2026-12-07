@@ -15,11 +15,15 @@
 
 // B27. CvtFP2FP: NaNs (wide to narrow conversion)
 //
-// Per the spec, each narrowing conversion crosses three dimensions:
+// Each conversion to fewer stored fraction bits crosses four input dimensions:
 //   1. the qNaN/sNaN bit (MSB of the source fraction),
-//   2. the (N_dest - 1) MSB fraction bits below it (the destination's surviving payload),
-//   3. "the rest of the bits", interpreted as the sign bit.
-// sNaN with an all-zero surviving payload is +-Inf, not a NaN, so it is ignored.
+//   2. the next (M_dest - 1) fraction bits below it (common payload),
+//   3. the lowest (M_src - M_dest) fraction bits (remaining payload),
+//   4. the sign bit. M_src and M_dest exclude the implicit leading bit.
+// Class bit 0 with BOTH payload regions zero encodes +-Inf and is ignored.
+// Each pair has 16 - 2 = 14 valid combinations, for 140 across all 10 pairs.
+// RISC-V results are canonical NaNs; "surviving" names source bit positions,
+// not propagated payload. This covergroup checks inputs, not the result or NV.
 //
 // The generator produces every narrowing pair (source mantissa wider than dest):
 //   F16 -> BF16
@@ -108,7 +112,7 @@ covergroup B27_cg (virtual coverfloat_interface CFI);
 
     // ---------------------------------------------------------------
     // Per-conversion surviving-payload coverpoints
-    // surviving = the (N_dest - 1) MSB fraction bits below the source's qNaN bit
+    // surviving = the (M_dest - 1) source fraction bits below the qNaN bit
     // ---------------------------------------------------------------
 
     // F16 -> BF16
@@ -191,7 +195,7 @@ covergroup B27_cg (virtual coverfloat_interface CFI);
 
     // ---------------------------------------------------------------
     // Per-conversion Rest of Bits Data
-    // rest of bits = the (remaining bits) MSB fraction bits beyond the destination's precision
+    // remaining = the lowest (M_src - M_dest) source fraction bits
     // ---------------------------------------------------------------
 
     // F16 -> BF16
@@ -274,7 +278,7 @@ covergroup B27_cg (virtual coverfloat_interface CFI);
 
     // ---------------------------------------------------------------
     // Crosses (one per narrowing conversion)
-    // sNaN + all-zero surviving payload == +-Inf, so it is ignored.
+    // Class bit 0 + zero common payload + zero remaining payload encodes +-Inf.
     // ---------------------------------------------------------------
 
     `ifdef COVER_F16

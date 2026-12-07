@@ -55,7 +55,7 @@ def generate_B27(fmt: str, test_f: TextIO, cover_f: TextIO, config: Config) -> N
             if rest_of_bits:
                 bits = random.getrandbits(rest_of_bits_count)
                 while bits == 0:
-                    bits = random.getrandbits(rest_of_bits_count - 1)
+                    bits = random.getrandbits(rest_of_bits_count)
                 f |= bits
 
             tv = generate_test_vector(constants.OP_CFF, f, 0, 0, fmt, to_fmt)  # Rounding mode does not matter

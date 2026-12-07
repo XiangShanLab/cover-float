@@ -10,39 +10,70 @@ Aharoni et al.
 
 === Description
 
-This model tests the conversion of NaNs from a wider format to a narrow one.
-Each combination from the following table will create one test case (N
-represents the number of bits in the significand of the destination's format):
+This model tests NaN inputs to conversions from greater to lesser fraction precision.
+Let M_src and M_dest be the numbers of stored fraction bits in the source and destination formats, excluding the implicit leading bit.
+A conversion is included when M_src > M_dest; this includes FP_16 to BF_16 even though both formats occupy 16 bits.
 
+For each conversion, the generator crosses four independent dimensions:
+
+[cols="1,2,2",options="header"]
+|===
+|Dimension |Source field |Values
+|NaN class |Most significant fraction bit |0 (sNaN), 1 (qNaN)
+|Common payload |Next M_dest - 1 fraction bits below the NaN-class bit |All zero, not all zero
+|Remaining payload |Lowest M_src - M_dest fraction bits |All zero, not all zero
+|Sign |Sign bit |0 (positive), 1 (negative)
 |===
 
-|Value of the operand | The N-1 MSB bits of the significand (excluding the first) | The rest of the bits
-| QNaN | All 0 | All 0
-| SNaN | Not all 0 | Not all 0
-|===
+The exponent field is all ones.
+The combination with NaN-class bit 0 and both payload fields all zero encodes infinity, so it is excluded for both signs.
+The remaining payload and the sign are separate dimensions.
 
-*Number of tests:* 60
+*Number of tests:* 140
 
 *Precisions Supported:* `BF_16`, `FP_16`, `FP_32`, `FP_64`, `FP_128`
 
-*Operations Supported*: `CFF`
+*Operations Supported:* `CFF`
 
-*Rounding Mode*: Random
+*Rounding Mode:* Round to nearest, ties to even (RNE), the default passed by the generator.
+NaN conversion results and exception flags do not depend on the rounding mode.
 
 == Background
 
-These tests ensure that NaN values are correctly propagated through narrowing conversion operations. We want to ensure that information in a NaN payload is correctly handled in these conversions.
+The source encodings exercise both NaN classes, both signs, and payload information in either or both fraction regions.
+In particular, an sNaN with a zero common payload and a nonzero remaining payload is still a NaN, even though all its payload bits lie below the destination's fraction precision.
 
-== Notes
-
-The difference between a qNaN and an sNaN is the value in the most significant bit of the fraction field. This is one for a qNaN and zero for an sNaN. This means that there must be something in the other bits of the fraction field of an sNaN to distinguish it from infinity. This makes one of the cases in the cross impossible.
-
-We also interpret the rest of the bits column to refer to the sign bit, because that is the only remaining bit without an assigned value.
+Under RISC-V semantics, a NaN conversion returns the destination format's canonical quiet NaN, independently of the source sign and payload.
+An sNaN input raises the invalid-operation flag (NV); a qNaN input raises no exception flags.
+The input payload is not propagated to the RISC-V result, so these tests cannot demonstrate payload preservation.
+The observable difference between the two input NaN classes is NV.
 
 == Test Procedure
 
-We look at all combinations of the bit distinguishing qNaN, the other fractional bits, and the sign bit. The other fractional bits are set to a random integer of the appropriate length.
+For each included source/destination pair, the generator enumerates all four-way combinations and skips the two infinity encodings.
+Each payload region selected as nonzero is filled with a random nonzero integer of that region's full width.
+Zero draws are retried at the same width.
+The random seed is reproducible and depends on both formats through `reproducible_hash(f"B27 {fmt} {to_fmt}")`.
+The generator then requests CFF with the default RNE mode and obtains the expected result and flags from the reference model.
+
+The B27 covergroup crosses the operation with the four input dimensions separately for each conversion.
+Its `surviving` coverpoints identify the common payload's source bit positions; the name does not imply that a RISC-V result preserves those bits.
+The covergroup measures input combinations and does not itself check the canonical result or NV.
+Those output properties require a separate result check.
 
 == Test Count Breakdown
 
-For each conversion, there are 8 cases in the cross and 2 invalid cases. This gives a total of 6 per conversion. With 5 floating point types, there are 10 possible narrowing conversions, so we have a total of 60 tests.
+There are 2^4 = 16 combinations per conversion.
+Removing the positive and negative infinity encodings leaves 14 NaN inputs: 8 qNaNs and 6 sNaNs.
+
+[cols="1,2,1,1",options="header"]
+|===
+|Source |Destinations |Conversion pairs |Tests
+|FP_16 |BF_16 |1 |14
+|FP_32 |FP_16, BF_16 |2 |28
+|FP_64 |FP_32, FP_16, BF_16 |3 |42
+|FP_128 |FP_64, FP_32, FP_16, BF_16 |4 |56
+|Total | |10 |140
+|===
+
+Across all 10 conversions, 80 qNaN vectors have no exception flags and 60 sNaN vectors raise NV under RISC-V semantics.
