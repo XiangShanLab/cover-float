@@ -212,10 +212,8 @@ package coverfloat_pkg;
     localparam int BF16_FMA_PRE_ADDITION_NF = 2 * BF16_M_BITS;
 
     // Some Constants For B28
-    // This value seems like an odd choice ... because it is a trivial task for rfi,
-    // it seems like the intention should be 1.1111 * 2^(precision-2) as that is the maximum value
-    // that has some meaning when it goes through rfi
-    localparam int F32_RFI_MAX = (F32_EXP_BIAS + F32_M_BITS + 1) << (F32_M_BITS) | ((1 << F32_M_BITS) - 1); // 'h4bff0000
+    // MaxIntFP uses unbiased exponent p and an all-ones fraction.
+    localparam int F32_RFI_MAX = (F32_EXP_BIAS + F32_M_BITS + 1) << (F32_M_BITS) | ((1 << F32_M_BITS) - 1); // 'h4bffffff
     localparam logic[63:0] F64_RFI_MAX = (F64_EXP_BIAS + F64_M_BITS + 1) << (F64_M_BITS) | ((1 << F64_M_BITS) - 1);
     localparam logic[127:0] F128_RFI_MAX = (F128_EXP_BIAS + F128_M_BITS + 1) << (F128_M_BITS) | ((1 << F128_M_BITS) - 1);
     localparam int F16_RFI_MAX = (F16_EXP_BIAS + F16_M_BITS + 1) << (F16_M_BITS) | ((1 << F16_M_BITS) - 1);

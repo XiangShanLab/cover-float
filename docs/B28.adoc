@@ -59,10 +59,12 @@ For F32, stem:[N_f = 23], stem:[p = 24], stem:[bias = 127].
 
 * Biased exponent of MaxIntFP: stem:[127 + 24 = 151] (`0x97`)
 * Fraction: 23 ones (`0x7FFFFF`)
-* Bit pattern: `0x4FFFFFFE` (positive), `0xCFFFFFFE` (negative)
+* Bit pattern: `0x4BFFFFFF` (positive), `0xCBFFFFFF` (negative)
 * Decimal value: stem:[2^{25} - 2 = 33{,}554{,}430]
 
-This is the largest F32 value whose mantissa uses every bit of precision while remaining at or below stem:[2^{p+1}]. Above this magnitude the spacing between consecutive floats becomes stem:[\ge 4], so MaxIntFP marks the upper edge of the "fully integral, fully precise" region for F32.
+MaxIntFP is an already-integral test input at the upper end of the binade
+stem:[[2^p, 2^{p+1})], where the spacing is 2. Every finite value with
+stem:[|x| \ge 2^{p-1}] is already integral.
 
 == Design Choices & Impossible Cases
 
@@ -70,11 +72,11 @@ This is the largest F32 value whose mantissa uses every bit of precision while r
 
 . *NaN split into QNaN and SNaN.* Aharoni lists "NaN" as a single category, but RFI hardware handles QNaN and SNaN through *distinct paths*: SNaN raises the Invalid (NV) flag, QNaN does not (IEEE 754-2019 §5.3.1). Testing both is necessary to verify the SNaN-detection logic and the flag-generation path. Both produce a quiet-NaN result.
 
-. *One random draw per range.* Aharoni's spec uses singular phrasing ("_a_ random number in the range"). One seeded draw per range is sufficient to hit the region; exhaustive sweep of these ranges is the responsibility of B29 (which sweeps rounding boundaries) and B1 (which covers basic types). The seed for the model is fixed at `0xB28_C0DE` for byte-stable output.
+. *One random draw per range.* The generator draws one value per range, sign, and format. It seeds the random number generator once with `reproducible_hash("B28")`.
 
-. *No subnormal vs. normal distinction in the (+0, +1) range.* The random draw in this range may land on either a subnormal or a normal value. Both should round to stem:[\pm 0] under RNE (since stem:[|x| < 0.5] rounds toward 0, and stem:[0.5 \le |x| < 1] rounds to stem:[\pm 0] under tie-to-even). A B1 cross already exercises Zero/MinSubNorm/MaxSubNorm/MinNorm pass-throughs, so B28 does not subdivide.
+. *Inputs with magnitude below 1.* The random draw may produce a subnormal or a normal value. Under RNE, inputs with stem:[0 < |x| \le 0.5] round to signed zero, and inputs with stem:[0.5 < |x| < 1] round to stem:[\pm 1] with the input sign.
 
-. *Quarter-step values are exact.* The seven values stem:[\{1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75\}] are all exactly representable in every supported format (they fit within 4 mantissa bits). Each is constructed by direct bit assignment, not by float arithmetic, to guarantee byte-exact output across formats.
+. *Quarter-step values are exact.* The seven values stem:[\{1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75\}] require at most three stored fraction bits. The generator sets the fraction bits directly.
 
 . *No sign mirror for NaN.* QNaN and SNaN are listed once each. The sign bit of a NaN is not architecturally meaningful for RFI in IEEE 754-2019 (the canonical-NaN result is implementation-defined), and Aharoni's spec lists NaN once, not twice. Sign-bit propagation through NaN is the responsibility of B27.
 
@@ -104,7 +106,7 @@ For each format `fmt` with parameters stem:[(N_f, p, bias)]:
 
 | 4, 13
 | Quarter-steps stem:[\pm \{1.25, \ldots, 2.75\}]
-| 7 exact bit patterns each. Constructed as: sign, biased_exp ∈ {bias, bias+1}, fraction = the appropriate top-2 mantissa bits zero-extended.
+| 7 exact bit patterns per sign. Use the biased exponent and the top three fraction bits from the table below. Set the remaining fraction bits to zero.
 
 | 5, 14
 | Random in stem:[(\pm 1, \pm \text{MaxIntFP})]
@@ -129,26 +131,35 @@ For each format `fmt` with parameters stem:[(N_f, p, bias)]:
 
 === Quarter-step bit patterns
 
-The seven values stem:[\{1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75\}] map to the following (sign, biased_exp, fraction-top-bits) tuples in any IEEE 754 binary format. The fraction below shows only the top two bits; remaining stem:[N_f - 2] bits are zero.
+The table shows the normalized significand and exponent for each magnitude. The
+remaining stem:[N_f - 3] low fraction bits are zero. Use the same exponent and
+fraction fields for either sign.
 
 [cols="1,1,1,2", options="header"]
 |===
-| Decimal | Binary | biased_exp | fraction (top 2 bits)
+| Decimal | Binary | biased_exp | fraction (top 3 bits)
 
-| stem:[1.25] | stem:[1.01_2]  | bias     | `01`
-| stem:[1.5]  | stem:[1.1_2]   | bias     | `10`
-| stem:[1.75] | stem:[1.11_2]  | bias     | `11`
-| stem:[2.0]  | stem:[1.0_2 \times 2^1]  | bias + 1 | `00`
-| stem:[2.25] | stem:[1.001_2 \times 2^1] | bias + 1 | `00` (with bit 2 set, depends on stem:[N_f \ge 3])
-| stem:[2.5]  | stem:[1.01_2 \times 2^1]  | bias + 1 | `01`
-| stem:[2.75] | stem:[1.011_2 \times 2^1] | bias + 1 | `01` (with bit 2 set)
+| stem:[1.25] | stem:[1.010_2]             | bias     | `010`
+| stem:[1.5]  | stem:[1.100_2]             | bias     | `100`
+| stem:[1.75] | stem:[1.110_2]             | bias     | `110`
+| stem:[2.0]  | stem:[1.000_2 \times 2^1] | bias + 1 | `000`
+| stem:[2.25] | stem:[1.001_2 \times 2^1] | bias + 1 | `001`
+| stem:[2.5]  | stem:[1.010_2 \times 2^1] | bias + 1 | `010`
+| stem:[2.75] | stem:[1.011_2 \times 2^1] | bias + 1 | `011`
 |===
-
-For stem:[\pm 2.25] and stem:[\pm 2.75], the third mantissa bit is also set; the recipe is: write stem:[1.bbb_2 \times 2^E], left-justify the fractional bits stem:[bbb] into the stem:[N_f]-bit mantissa field, and set biased_exp = bias + stem:[E]. All seven values fit within stem:[N_f \ge 3] mantissa bits, satisfied by every supported format (BF16 has stem:[N_f = 7]).
 
 === Random number generation
 
-A single seed is used for the entire generator. Each "random in range" category consumes exactly one biased_exp draw and one fraction draw, in the order listed in the table above. This ensures byte-for-byte deterministic output across runs and across machines.
+Within each format, the generator draws the positive and negative inputs with
+magnitude below 1 first, then the positive and negative inputs with magnitude
+above 1. Each draw selects a biased exponent and a fraction.
+
+== Functional Coverage
+
+For each source format, the covergroup crosses RFI with the input sign and the
+basic magnitude bins, quarter-step patterns, or infinity. A separate cross
+has one input bin for both quiet and signaling NaNs. The reference model
+calculates the expected result and exception flags for each vector.
 
 
 == Test Count Breakdown
