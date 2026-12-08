@@ -17,7 +17,9 @@ This model creates a test-case for each of the following inputs:
 3. ±1
 4. Random number
 
-*Number of tests:* 100
+The integer formats used here have a single zero encoding, so Aharoni's ±0 case is represented by one input, 0. Floating-point formats have distinct +0 and -0 encodings.
+
+*Number of tests:* 110
 
 *Precisions Supported:* `BF_16`, `FP_16`, `FP_32`, `FP_64`, `FP_128`, `INT32`, `UINT32`, `INT64`, `UINT64`
 
@@ -31,7 +33,7 @@ These are simply the basic test cases for each possible input into a convert int
 
 == Test Procedure
 
-We generate a test for each value in the list that is achievable in the given format (e.g. no signed inputs for signed ints).
+We generate a test for each value in the list that is achievable in the given format (e.g. no negative inputs for unsigned ints).
 
 == Test Count Breakdown
 
