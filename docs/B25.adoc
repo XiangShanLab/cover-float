@@ -10,22 +10,23 @@ Aharoni et al.
 
 === Description
 
-This model creates a test-case for each of the following inputs:
+This model creates test cases for each of the following inputs:
 
-1. ±MaxInt
-2. 0
-3. ±1
-4. Random number
+1. ±MaxInt (MaxUInt for unsigned formats)
+2. MinInt (signed formats only)
+3. 0
+4. ±1
+5. Random number
 
 The integer formats used here have a single zero encoding, so Aharoni's ±0 case is represented by one input, 0. Floating-point formats have distinct +0 and -0 encodings.
 
-*Number of tests:* 110
+*Number of tests:* 270
 
 *Precisions Supported:* `BF_16`, `FP_16`, `FP_32`, `FP_64`, `FP_128`, `INT32`, `UINT32`, `INT64`, `UINT64`
 
 *Operations Supported*: `CIF`
 
-*Rounding Mode*: Random
+*Rounding Mode*: All five modes (RNE, RTZ, RDN, RUP, RMM) for ±MaxInt, MinInt, and MaxUInt; random for the other inputs.
 
 == Background
 
@@ -33,8 +34,12 @@ These are simply the basic test cases for each possible input into a convert int
 
 == Test Procedure
 
-We generate a test for each value in the list that is achievable in the given format (e.g. no negative inputs for unsigned ints).
+For each integer format and floating-point result format, we generate tests for each value in the list that is achievable in the integer format (e.g. no negative inputs for unsigned ints).
+
+Each integer boundary (±MaxInt and MinInt for signed formats, MaxUInt for unsigned formats) is tested under all five rounding modes. This covers mode-dependent rounding and overflow behavior. The other inputs each use one randomly selected rounding mode.
 
 == Test Count Breakdown
 
-Each signed integer type will generate 7 tests and each unsigned integer type generates 4 tests. Across all integer types there are 22 tests for each of the 5 floating point precision, giving 110 total tests.
+For each floating-point result format, each signed integer type generates 19 tests: 3 boundaries × 5 rounding modes, plus 0, +1, -1, and one random input. Each unsigned integer type generates 8 tests: MaxUInt × 5 rounding modes, plus 0, 1, and one random input.
+
+Across the two signed and two unsigned integer types, there are 2 × 19 + 2 × 8 = 54 tests for each of the 5 floating-point precisions, giving 270 total tests (160 more than the previous 110).

@@ -30,13 +30,18 @@ def generate_B25(int_fmt: str, test_f: TextIO, cover_f: TextIO, config: Config) 
     random.seed(seed)
 
     int_bits = constants.INT_MAX_EXPS[int_fmt]
+    boundary_inputs = [(1 << int_bits) - 1]  # +MaxInt (MaxUInt for unsigned formats)
+    if constants.INT_SIGNED[int_fmt]:
+        boundary_inputs.append((1 << int_bits) | 1)  # -MaxInt in two's complement
+        boundary_inputs.append(1 << int_bits)  # MinInt in two's complement
 
     for float_fmt in constants.FLOAT_FMTS:
-        # + MaxInt
-        tv = generate_test_vector(
-            constants.OP_CIF, (1 << int_bits) - 1, 0, 0, int_fmt, float_fmt, random.choice(constants.ROUNDING_MODES)
-        )
-        run_and_store_test_vector(tv, test_f, cover_f, config)
+        # Exercise integer boundaries under every rounding mode.
+        for boundary_input in boundary_inputs:
+            for mode in constants.ROUNDING_MODES:
+                tv = generate_test_vector(constants.OP_CIF, boundary_input, 0, 0, int_fmt, float_fmt, mode)
+                run_and_store_test_vector(tv, test_f, cover_f, config)
+
         # 0
         tv = generate_test_vector(
             constants.OP_CIF, 0, 0, 0, int_fmt, float_fmt, random.choice(constants.ROUNDING_MODES)
@@ -48,16 +53,6 @@ def generate_B25(int_fmt: str, test_f: TextIO, cover_f: TextIO, config: Config) 
         )
         run_and_store_test_vector(tv, test_f, cover_f, config)
         if constants.INT_SIGNED[int_fmt]:
-            # - Max Int
-            tv = generate_test_vector(
-                constants.OP_CIF, 1 << int_bits | 1, 0, 0, int_fmt, float_fmt, random.choice(constants.ROUNDING_MODES)
-            )
-            run_and_store_test_vector(tv, test_f, cover_f, config)
-            # IntMin (maximum negative int)
-            tv = generate_test_vector(
-                constants.OP_CIF, 1 << int_bits, 0, 0, int_fmt, float_fmt, random.choice(constants.ROUNDING_MODES)
-            )
-            run_and_store_test_vector(tv, test_f, cover_f, config)
             # -1: Just all ones for twos complement representation
             tv = generate_test_vector(
                 constants.OP_CIF,
