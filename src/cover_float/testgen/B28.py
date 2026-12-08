@@ -43,6 +43,11 @@ def generate_B28(fmt: str, test_f: TextIO, cover_f: TextIO, config: Config) -> N
         tv = generate_test_vector(constants.OP_RFI, f, 0, 0, fmt, fmt, constants.ROUND_NEAR_EVEN)
         run_and_store_test_vector(tv, test_f, cover_f, config)
 
+        # ±0.75 rounds to ±1 under RNE.
+        f = generate_float(sign, -1, 1 << (nf - 1), fmt)
+        tv = generate_test_vector(constants.OP_RFI, f, 0, 0, fmt, fmt, constants.ROUND_NEAR_EVEN)
+        run_and_store_test_vector(tv, test_f, cover_f, config)
+
         # Category 3/12: ±1
         f = generate_float(sign, 0, 0, fmt)
         tv = generate_test_vector(constants.OP_RFI, f, 0, 0, fmt, fmt, constants.ROUND_NEAR_EVEN)
@@ -76,10 +81,11 @@ def generate_B28(fmt: str, test_f: TextIO, cover_f: TextIO, config: Config) -> N
         tv = generate_test_vector(constants.OP_RFI, f, 0, 0, fmt, fmt, constants.ROUND_NEAR_EVEN)
         run_and_store_test_vector(tv, test_f, cover_f, config)
 
-        # Category 6/15: ±MaxIntFP
-        f = generate_float(sign, p, (1 << nf) - 1, fmt)
-        tv = generate_test_vector(constants.OP_RFI, f, 0, 0, fmt, fmt, constants.ROUND_NEAR_EVEN)
-        run_and_store_test_vector(tv, test_f, cover_f, config)
+        # Category 6/15: ±MaxIntFP and the last values with spacing 0.5 and 1
+        for unbiased_exp in [p, p - 2, p - 1]:
+            f = generate_float(sign, unbiased_exp, (1 << nf) - 1, fmt)
+            tv = generate_test_vector(constants.OP_RFI, f, 0, 0, fmt, fmt, constants.ROUND_NEAR_EVEN)
+            run_and_store_test_vector(tv, test_f, cover_f, config)
 
         # Category 7/16: ±∞
         all_ones_exp = (1 << constants.EXPONENT_BITS[fmt]) - 1

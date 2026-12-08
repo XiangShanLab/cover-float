@@ -53,6 +53,9 @@ covergroup B28_cg (virtual coverfloat_interface CFI);
 
 
 
+    // Quarter-step bins require a zero low fraction. Boundary bins classify
+    // the exponent together with the all-ones and 0.75 fraction patterns.
+
     // F32 Inputs
     F32_basic_inputs: coverpoint CFI.a[30:0] { // Exclude Sign Explicitly
         type_option.weight = 0;
@@ -72,12 +75,27 @@ covergroup B28_cg (virtual coverfloat_interface CFI);
     }
 
     // Captures all ones in exponent and zero mantissa
-    F32_infinity: coverpoint (&CFI.a[F32_E_UPPER:F32_E_LOWER] & ~&CFI.a[F32_M_UPPER:0]) {
+    F32_infinity: coverpoint (&CFI.a[F32_E_UPPER:F32_E_LOWER] & ~|CFI.a[F32_M_UPPER:0]) {
         type_option.weight = 0;
         bins infinity = { 1 };
     }
 
-    F32_case_iv: coverpoint { CFI.a[F32_E_UPPER:F32_E_LOWER], CFI.a[F32_M_UPPER:F32_M_UPPER-2] } {
+    F32_boundaries: coverpoint {
+        CFI.a[F32_E_UPPER:F32_E_LOWER],
+        &CFI.a[F32_M_UPPER:0],
+        CFI.a[F32_M_UPPER] && ~|CFI.a[F32_M_UPPER-1:0]
+    } {
+        type_option.weight = 0;
+        bins three_quarters = { ((F32_EXP_BIAS - 1) << 2) | 2'b01 };
+        bins last_fractional = { ((F32_EXP_BIAS + F32_M_BITS - 1) << 2) | 2'b10 };
+        bins max_unit_spaced_integer = { ((F32_EXP_BIAS + F32_M_BITS) << 2) | 2'b10 };
+    }
+
+    F32_case_iv: coverpoint {
+        |CFI.a[F32_M_UPPER-3:0],
+        CFI.a[F32_E_UPPER:F32_E_LOWER],
+        CFI.a[F32_M_UPPER:F32_M_UPPER-2]
+    } {
         type_option.weight = 0;
         bins _1_01 = { (F32_EXP_BIAS << 3) | 3'b010 };
         bins _1_10 = { (F32_EXP_BIAS << 3) | 3'b100 };
@@ -113,12 +131,27 @@ covergroup B28_cg (virtual coverfloat_interface CFI);
     }
 
     // Captures all ones in exponent and zero mantissa
-    F64_infinity: coverpoint (&CFI.a[F64_E_UPPER:F64_E_LOWER] & ~&CFI.a[F64_M_UPPER:0]) {
+    F64_infinity: coverpoint (&CFI.a[F64_E_UPPER:F64_E_LOWER] & ~|CFI.a[F64_M_UPPER:0]) {
         type_option.weight = 0;
         bins infinity = { 1 };
     }
 
-    F64_case_iv: coverpoint { CFI.a[F64_E_UPPER:F64_E_LOWER], CFI.a[F64_M_UPPER:F64_M_UPPER-2] } {
+    F64_boundaries: coverpoint {
+        CFI.a[F64_E_UPPER:F64_E_LOWER],
+        &CFI.a[F64_M_UPPER:0],
+        CFI.a[F64_M_UPPER] && ~|CFI.a[F64_M_UPPER-1:0]
+    } {
+        type_option.weight = 0;
+        bins three_quarters = { ((F64_EXP_BIAS - 1) << 2) | 2'b01 };
+        bins last_fractional = { ((F64_EXP_BIAS + F64_M_BITS - 1) << 2) | 2'b10 };
+        bins max_unit_spaced_integer = { ((F64_EXP_BIAS + F64_M_BITS) << 2) | 2'b10 };
+    }
+
+    F64_case_iv: coverpoint {
+        |CFI.a[F64_M_UPPER-3:0],
+        CFI.a[F64_E_UPPER:F64_E_LOWER],
+        CFI.a[F64_M_UPPER:F64_M_UPPER-2]
+    } {
         type_option.weight = 0;
         bins _1_01 = { (F64_EXP_BIAS << 3) | 3'b010 };
         bins _1_10 = { (F64_EXP_BIAS << 3) | 3'b100 };
@@ -154,12 +187,27 @@ covergroup B28_cg (virtual coverfloat_interface CFI);
     }
 
     // Captures all ones in exponent and zero mantissa
-    F128_infinity: coverpoint (&CFI.a[F128_E_UPPER:F128_E_LOWER] & ~&CFI.a[F128_M_UPPER:0]) {
+    F128_infinity: coverpoint (&CFI.a[F128_E_UPPER:F128_E_LOWER] & ~|CFI.a[F128_M_UPPER:0]) {
         type_option.weight = 0;
         bins infinity = { 1 };
     }
 
-    F128_case_iv: coverpoint { CFI.a[F128_E_UPPER:F128_E_LOWER], CFI.a[F128_M_UPPER:F128_M_UPPER-2] } {
+    F128_boundaries: coverpoint {
+        CFI.a[F128_E_UPPER:F128_E_LOWER],
+        &CFI.a[F128_M_UPPER:0],
+        CFI.a[F128_M_UPPER] && ~|CFI.a[F128_M_UPPER-1:0]
+    } {
+        type_option.weight = 0;
+        bins three_quarters = { ((F128_EXP_BIAS - 1) << 2) | 2'b01 };
+        bins last_fractional = { ((F128_EXP_BIAS + F128_M_BITS - 1) << 2) | 2'b10 };
+        bins max_unit_spaced_integer = { ((F128_EXP_BIAS + F128_M_BITS) << 2) | 2'b10 };
+    }
+
+    F128_case_iv: coverpoint {
+        |CFI.a[F128_M_UPPER-3:0],
+        CFI.a[F128_E_UPPER:F128_E_LOWER],
+        CFI.a[F128_M_UPPER:F128_M_UPPER-2]
+    } {
         type_option.weight = 0;
         bins _1_01 = { (F128_EXP_BIAS << 3) | 3'b010 };
         bins _1_10 = { (F128_EXP_BIAS << 3) | 3'b100 };
@@ -195,12 +243,27 @@ covergroup B28_cg (virtual coverfloat_interface CFI);
     }
 
     // Captures all ones in exponent and zero mantissa
-    F16_infinity: coverpoint (&CFI.a[F16_E_UPPER:F16_E_LOWER] & ~&CFI.a[F16_M_UPPER:0]) {
+    F16_infinity: coverpoint (&CFI.a[F16_E_UPPER:F16_E_LOWER] & ~|CFI.a[F16_M_UPPER:0]) {
         type_option.weight = 0;
         bins infinity = { 1 };
     }
 
-    F16_case_iv: coverpoint { CFI.a[F16_E_UPPER:F16_E_LOWER], CFI.a[F16_M_UPPER:F16_M_UPPER-2] } {
+    F16_boundaries: coverpoint {
+        CFI.a[F16_E_UPPER:F16_E_LOWER],
+        &CFI.a[F16_M_UPPER:0],
+        CFI.a[F16_M_UPPER] && ~|CFI.a[F16_M_UPPER-1:0]
+    } {
+        type_option.weight = 0;
+        bins three_quarters = { ((F16_EXP_BIAS - 1) << 2) | 2'b01 };
+        bins last_fractional = { ((F16_EXP_BIAS + F16_M_BITS - 1) << 2) | 2'b10 };
+        bins max_unit_spaced_integer = { ((F16_EXP_BIAS + F16_M_BITS) << 2) | 2'b10 };
+    }
+
+    F16_case_iv: coverpoint {
+        |CFI.a[F16_M_UPPER-3:0],
+        CFI.a[F16_E_UPPER:F16_E_LOWER],
+        CFI.a[F16_M_UPPER:F16_M_UPPER-2]
+    } {
         type_option.weight = 0;
         bins _1_01 = { (F16_EXP_BIAS << 3) | 3'b010 };
         bins _1_10 = { (F16_EXP_BIAS << 3) | 3'b100 };
@@ -236,12 +299,27 @@ covergroup B28_cg (virtual coverfloat_interface CFI);
     }
 
     // Captures all ones in exponent and zero mantissa
-    BF16_infinity: coverpoint (&CFI.a[BF16_E_UPPER:BF16_E_LOWER] & ~&CFI.a[BF16_M_UPPER:0]) {
+    BF16_infinity: coverpoint (&CFI.a[BF16_E_UPPER:BF16_E_LOWER] & ~|CFI.a[BF16_M_UPPER:0]) {
         type_option.weight = 0;
         bins infinity = { 1 };
     }
 
-    BF16_case_iv: coverpoint { CFI.a[BF16_E_UPPER:BF16_E_LOWER], CFI.a[BF16_M_UPPER:BF16_M_UPPER-2] } {
+    BF16_boundaries: coverpoint {
+        CFI.a[BF16_E_UPPER:BF16_E_LOWER],
+        &CFI.a[BF16_M_UPPER:0],
+        CFI.a[BF16_M_UPPER] && ~|CFI.a[BF16_M_UPPER-1:0]
+    } {
+        type_option.weight = 0;
+        bins three_quarters = { ((BF16_EXP_BIAS - 1) << 2) | 2'b01 };
+        bins last_fractional = { ((BF16_EXP_BIAS + BF16_M_BITS - 1) << 2) | 2'b10 };
+        bins max_unit_spaced_integer = { ((BF16_EXP_BIAS + BF16_M_BITS) << 2) | 2'b10 };
+    }
+
+    BF16_case_iv: coverpoint {
+        |CFI.a[BF16_M_UPPER-3:0],
+        CFI.a[BF16_E_UPPER:BF16_E_LOWER],
+        CFI.a[BF16_M_UPPER:BF16_M_UPPER-2]
+    } {
         type_option.weight = 0;
         bins _1_01 = { (BF16_EXP_BIAS << 3) | 3'b010 };
         bins _1_10 = { (BF16_EXP_BIAS << 3) | 3'b100 };
@@ -262,6 +340,7 @@ covergroup B28_cg (virtual coverfloat_interface CFI);
 
     `ifdef COVER_F32
         B28_F32_basic: cross F32_sign, F32_basic_inputs, RFI_op, F32_src_fmt;
+        B28_F32_boundaries: cross F32_sign, F32_boundaries, RFI_op, F32_src_fmt;
         B28_F32_case_iv: cross F32_sign, F32_case_iv, RFI_op, F32_src_fmt;
         B28_F32_infinity: cross F32_sign, F32_infinity, RFI_op, F32_src_fmt;
         B28_F32_nan: cross F32_nan, RFI_op, F32_src_fmt;
@@ -269,6 +348,7 @@ covergroup B28_cg (virtual coverfloat_interface CFI);
 
     `ifdef COVER_F64
         B28_F64_basic: cross F64_sign, F64_basic_inputs, RFI_op, F64_src_fmt;
+        B28_F64_boundaries: cross F64_sign, F64_boundaries, RFI_op, F64_src_fmt;
         B28_F64_case_iv: cross F64_sign, F64_case_iv, RFI_op, F64_src_fmt;
         B28_F64_infinity: cross F64_sign, F64_infinity, RFI_op, F64_src_fmt;
         B28_F64_nan: cross F64_nan, RFI_op, F64_src_fmt;
@@ -276,6 +356,7 @@ covergroup B28_cg (virtual coverfloat_interface CFI);
 
     `ifdef COVER_F128
         B28_F128_basic: cross F128_sign, F128_basic_inputs, RFI_op, F128_src_fmt;
+        B28_F128_boundaries: cross F128_sign, F128_boundaries, RFI_op, F128_src_fmt;
         B28_F128_case_iv: cross F128_sign, F128_case_iv, RFI_op, F128_src_fmt;
         B28_F128_infinity: cross F128_sign, F128_infinity, RFI_op, F128_src_fmt;
         B28_F128_nan: cross F128_nan, RFI_op, F128_src_fmt;
@@ -283,6 +364,7 @@ covergroup B28_cg (virtual coverfloat_interface CFI);
 
     `ifdef COVER_F16
         B28_F16_basic: cross F16_sign, F16_basic_inputs, RFI_op, F16_src_fmt;
+        B28_F16_boundaries: cross F16_sign, F16_boundaries, RFI_op, F16_src_fmt;
         B28_F16_case_iv: cross F16_sign, F16_case_iv, RFI_op, F16_src_fmt;
         B28_F16_infinity: cross F16_sign, F16_infinity, RFI_op, F16_src_fmt;
         B28_F16_nan: cross F16_nan, RFI_op, F16_src_fmt;
@@ -290,6 +372,7 @@ covergroup B28_cg (virtual coverfloat_interface CFI);
 
     `ifdef COVER_BF16
         B28_BF16_basic: cross BF16_sign, BF16_basic_inputs, RFI_op, BF16_src_fmt;
+        B28_BF16_boundaries: cross BF16_sign, BF16_boundaries, RFI_op, BF16_src_fmt;
         B28_BF16_case_iv: cross BF16_sign, BF16_case_iv, RFI_op, BF16_src_fmt;
         B28_BF16_infinity: cross BF16_sign, BF16_infinity, RFI_op, BF16_src_fmt;
         B28_BF16_nan: cross BF16_nan, RFI_op, BF16_src_fmt;

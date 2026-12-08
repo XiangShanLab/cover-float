@@ -31,7 +31,14 @@ following inputs:
 . stem:[-1.11\ldots11 \times 2^p]
 . stem:[-\infty]
 
-*Number of tests:* 140 (28 per format x 5 formats)
+Each format also includes both signs of three directed values.
+
+* stem:[0.75], which rounds to 1 under RNE with the input sign.
+* stem:[2^{p-1} - 0.5], the largest representable magnitude with a fractional part.
+  It is halfway between consecutive integers and rounds to stem:[2^{p-1}] with the input sign.
+* stem:[2^p - 1], the largest value in the binade with spacing 1. It is already integral.
+
+*Number of tests:* 170 (34 per format x 5 formats)
 
 *Precisions Supported:* `BF_16`, `FP_16`, `FP_32`, `FP_64`, `FP_128`
 
@@ -80,7 +87,7 @@ stem:[|x| \ge 2^{p-1}] is already integral.
 
 . *No sign mirror for NaN.* QNaN and SNaN are listed once each. The sign bit of a NaN is not architecturally meaningful for RFI in IEEE 754-2019 (the canonical-NaN result is implementation-defined), and Aharoni's spec lists NaN once, not twice. Sign-bit propagation through NaN is the responsibility of B27.
 
-. *Impossible cases.* None. All 28 logical inputs per format have valid bit-pattern realizations.
+. *Impossible cases.* None. All 34 logical inputs per format have valid bit-pattern realizations.
 
 == Test Procedure
 
@@ -129,6 +136,12 @@ For each format `fmt` with parameters stem:[(N_f, p, bias)]:
 | sign = 0, biased_exp = all-ones, fraction MSB = 0, fraction LSB = 1.
 |===
 
+=== Directed boundary encodings
+
+For either sign, construct stem:[0.75] with unbiased exponent -1 and only the
+fraction MSB set. Construct the other two directed values with unbiased
+exponents stem:[p-2] and stem:[p-1] and all stored fraction bits set.
+
 === Quarter-step bit patterns
 
 The table shows the normalized significand and exponent for each magnitude. The
@@ -157,7 +170,9 @@ above 1. Each draw selects a biased exponent and a fraction.
 == Functional Coverage
 
 For each source format, the covergroup crosses RFI with the input sign and the
-basic magnitude bins, quarter-step patterns, or infinity. A separate cross
+basic magnitude bins, the three directed values, quarter-step patterns, or
+infinity. Each quarter-step bin requires the low fraction bits to be zero.
+Infinity requires an all-ones exponent and a zero fraction. A separate cross
 has one input bin for both quiet and signaling NaNs. The reference model
 calculates the expected result and exception flags for each vector.
 
@@ -176,19 +191,20 @@ calculates the expected result and exception flags for each vector.
 | stem:[\pm\text{MaxIntFP}] (2 cases)                          | 2
 | stem:[\pm\infty] (2 cases)                                   | 2
 | QNaN + SNaN                                                  | 2
-| *Total per format*                                           | *28*
+| Directed values (three magnitudes, both signs)               | 6
+| *Total per format*                                           | *34*
 |===
 
 [cols="1,1", options="header"]
 |===
 | Format | Vectors
 
-| BF16   | 28
-| F16    | 28
-| F32    | 28
-| F64    | 28
-| F128   | 28
-| *Total* | *140*
+| BF16   | 34
+| F16    | 34
+| F32    | 34
+| F64    | 34
+| F128   | 34
+| *Total* | *170*
 |===
 
 This is consistent with Aharoni's stated estimate of stem:[1 \times 10^2] for B28.
